@@ -16,7 +16,6 @@ canvas{
     display:block;
 }
 
-/* START SCREEN */
 #startScreen{
     position:fixed;
     inset:0;
@@ -38,7 +37,6 @@ canvas{
     cursor:pointer;
 }
 
-/* GAME OVER */
 #gameOverScreen,
 #levelCompleteScreen{
     position:fixed;
@@ -74,7 +72,6 @@ canvas{
 
 <body>
 
-<!-- START SCREEN -->
 <div id="startScreen">
     <h1>Advanced Platform Game</h1>
     <p>
@@ -86,7 +83,10 @@ canvas{
     <button onclick="startGame()">Start Now</button>
 </div>
 
-<div id="levelDisplay">Level: 1</div>
+<div id="levelDisplay">
+    Level: <span id="currentLevel">1</span> |
+    Highest Level: <span id="highestLevel">1</span>
+</div>
 
 <div id="gameOverScreen">
     <div>GAME OVER</div>
@@ -116,6 +116,11 @@ const maxLevel = 30
 const obstaclesPerLevel = 10
 let gameEnded = false
 let gameStarted = false
+let realGameStarted = false
+let landedOnStartPlatform = false
+
+let highestLevel = localStorage.getItem("highestLevel") || 1
+document.getElementById("highestLevel").innerText = highestLevel
 
 let backImg = new Image()
 backImg.src = "./images/background.png"
@@ -125,7 +130,7 @@ class Player{
         this.w = 50
         this.h = 50
         this.x = 200
-        this.y = 200
+        this.y = 0
         this.velX = 0
         this.velY = 0
         this.gravity = 0.6
@@ -141,9 +146,24 @@ class Player{
         this.x += this.velX
         this.y += this.velY
 
-        if(this.x <= 0 || this.x + this.w >= canvas.width ||
-           this.y <= 0 || this.y + this.h >= canvas.height){
-               endGame()
+        if(!realGameStarted){
+            let platform = startPlatform
+            if(platform &&
+               this.x < platform.x + platform.w &&
+               this.x + this.w > platform.x &&
+               this.y + this.h >= platform.y &&
+               this.y + this.h <= platform.y + platform.h){
+                   this.y = platform.y - this.h
+                   this.velY = 0
+                   landedOnStartPlatform = true
+            }
+        }
+
+        if(realGameStarted){
+            if(this.x <= 0 || this.x + this.w >= canvas.width ||
+               this.y <= 0 || this.y + this.h >= canvas.height){
+                   endGame()
+            }
         }
 
         this.draw()
@@ -164,15 +184,20 @@ class Obstacle{
     }
 
     update(){
-        this.x -= 3 + (level * 1.5)
+        if(realGameStarted){
+            this.x -= 3 + (level * 1.2)
+        }
     }
 }
 
 let player
 let obstacles = []
+let startPlatform
 
 function createObstacles(){
     obstacles = []
+    startPlatform = new Obstacle(150, canvas.height - 120, 200, 20)
+
     for(let i=0;i<obstaclesPerLevel;i++){
         let size = 40 + level*3
         let x = canvas.width + i*250
@@ -182,6 +207,8 @@ function createObstacles(){
 }
 
 function checkCollision(){
+    if(!realGameStarted) return
+
     obstacles.forEach(ob=>{
         if(player.x < ob.x + ob.w &&
            player.x + player.w > ob.x &&
@@ -200,12 +227,20 @@ function endGame(){
 function restartLevel(){
     document.getElementById("gameOverScreen").style.display="none"
     gameEnded = false
+    realGameStarted = false
+    landedOnStartPlatform = false
     player = new Player()
     createObstacles()
     animate()
 }
 
 function showLevelComplete(){
+    if(level > highestLevel){
+        highestLevel = level
+        localStorage.setItem("highestLevel", highestLevel)
+        document.getElementById("highestLevel").innerText = highestLevel
+    }
+
     gameEnded = true
     document.getElementById("levelMessage").innerText =
         "🎉 Congratulations! Level " + level + " Completed"
@@ -217,8 +252,10 @@ function goNextLevel(){
 
     if(level < maxLevel){
         level++
-        document.getElementById("levelDisplay").innerText = "Level: " + level
+        document.getElementById("currentLevel").innerText = level
         gameEnded = false
+        realGameStarted = false
+        landedOnStartPlatform = false
         player = new Player()
         createObstacles()
         animate()
@@ -236,6 +273,10 @@ function animate(){
 
     context.drawImage(backImg,0,0,canvas.width,canvas.height)
 
+    if(!realGameStarted){
+        startPlatform.draw()
+    }
+
     player.update()
 
     obstacles.forEach(ob=>{
@@ -245,7 +286,8 @@ function animate(){
 
     checkCollision()
 
-    if(obstacles.length &&
+    if(realGameStarted &&
+       obstacles.length &&
        obstacles[obstacles.length-1].x < -100){
            showLevelComplete()
     }
@@ -254,18 +296,23 @@ function animate(){
 function startGame(){
     document.getElementById("startScreen").style.display="none"
     gameStarted = true
+    realGameStarted = false
+    landedOnStartPlatform = false
     player = new Player()
     createObstacles()
     animate()
 }
 
-/* CONTROLS */
-
 window.addEventListener("keydown", e=>{
     if(!gameStarted || gameEnded) return
+
     if(e.key === "ArrowRight") player.velX = 5
     if(e.key === "ArrowLeft") player.velX = -5
-    if(e.key === "ArrowUp" || e.code === "Space") player.velY = -12 - level
+
+    if((e.key === "ArrowUp" || e.code === "Space") && landedOnStartPlatform){
+        player.velY = -12
+        realGameStarted = true
+    }
 })
 
 window.addEventListener("keyup", e=>{
@@ -276,7 +323,10 @@ window.addEventListener("keyup", e=>{
 
 window.addEventListener("touchstart", ()=>{
     if(!gameStarted || gameEnded) return
-    player.velY = -12 - level
+    if(landedOnStartPlatform){
+        player.velY = -12
+        realGameStarted = true
+    }
 })
 </script>
 
