@@ -1,40 +1,53 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Advanced Platform Game</title>
-    <style>
-        body { margin:0; overflow:hidden; font-family:Arial; }
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Platform Game</title>
 
-        #gameOverScreen{
-            position:fixed;
-            inset:0;
-            background:rgba(0,0,0,0.7);
-            display:none;
-            justify-content:center;
-            align-items:center;
-            flex-direction:column;
-            color:white;
-            font-size:40px;
-            z-index:10;
-        }
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    font-family:Arial;
+    touch-action:none;
+}
 
-        #gameOverScreen button{
-            padding:10px 25px;
-            font-size:20px;
-            margin-top:20px;
-            cursor:pointer;
-        }
+canvas{
+    display:block;
+}
 
-        #levelDisplay{
-            position:fixed;
-            top:10px;
-            left:20px;
-            color:white;
-            font-size:25px;
-            z-index:5;
-        }
-    </style>
+#gameOverScreen{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.7);
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    color:white;
+    font-size:6vw;
+    z-index:10;
+    text-align:center;
+}
+
+#gameOverScreen button{
+    padding:10px 25px;
+    font-size:4vw;
+    margin-top:20px;
+    cursor:pointer;
+}
+
+#levelDisplay{
+    position:fixed;
+    top:10px;
+    left:20px;
+    color:white;
+    font-size:5vw;
+    z-index:5;
+}
+</style>
 </head>
+
 <body>
 
 <div id="levelDisplay">Level: 1</div>
@@ -48,23 +61,27 @@
 
 <script>
 let canvas = document.getElementById('canvas')
-let width = window.innerWidth
-let height = window.innerHeight
-canvas.width = width
-canvas.height = height
 let context = canvas.getContext('2d')
 
+function resizeCanvas(){
+    canvas.width = window.innerWidth
+    canvas.height = window.innerHeight
+}
+
+resizeCanvas()
+window.addEventListener("resize", resizeCanvas)
+
+let width = canvas.width
+let height = canvas.height
+
 let level = 1
-const maxLevel = 30      // ✅ Increased to 30
+const maxLevel = 30
 const obstaclesPerLevel = 10
 let gameEnded = false
 
 let backImg = new Image()
 backImg.src = "./images/background.png"
-
 backImg.onload = animate
-
-/* -------------------- PLAYER -------------------- */
 
 class Player{
     constructor(){
@@ -90,6 +107,9 @@ class Player{
         this.x += this.velX
         this.y += this.velY
 
+        width = canvas.width
+        height = canvas.height
+
         if(this.x <= 0 || this.x + this.w >= width ||
            this.y <= 0 || this.y + this.h >= height){
                endGame()
@@ -98,8 +118,6 @@ class Player{
         this.draw()
     }
 }
-
-/* -------------------- OBSTACLE -------------------- */
 
 class Obstacle{
     constructor(x,y,w,h){
@@ -115,7 +133,7 @@ class Obstacle{
     }
 
     update(){
-        this.x -= 3 + (level * 1.5)   // ✅ Faster based on level
+        this.x -= 3 + (level * 1.5)
     }
 }
 
@@ -126,8 +144,8 @@ function createObstacles(){
     obstacles = []
     for(let i=0;i<obstaclesPerLevel;i++){
         let size = 40 + level*3
-        let x = width + i*250
-        let y = Math.random() * (height-150) + 50
+        let x = canvas.width + i*250
+        let y = Math.random() * (canvas.height-150) + 50
         obstacles.push(new Obstacle(x,y,size,size))
     }
 }
@@ -156,23 +174,21 @@ function nextLevel(){
         document.getElementById("levelDisplay").innerText = "Level: " + level
         createObstacles()
     }else{
-        alert("🎉 YOU COMPLETED ALL 30 LEVELS!")  // ✅ Updated message
+        alert("🎉 YOU COMPLETED ALL 30 LEVELS!")
         location.reload()
     }
 }
-
-/* -------------------- ANIMATION -------------------- */
 
 function animate(){
     if(gameEnded) return
 
     requestAnimationFrame(animate)
-    context.clearRect(0,0,width,height)
+    context.clearRect(0,0,canvas.width,canvas.height)
 
-    context.drawImage(backImg,0,0,width,height)
+    context.drawImage(backImg,0,0,canvas.width,canvas.height)
 
     context.fillStyle = "rgba(0,0,0,0.25)"
-    context.fillRect(0,0,width,height)
+    context.fillRect(0,0,canvas.width,canvas.height)
 
     player.update()
 
@@ -189,26 +205,24 @@ function animate(){
     }
 }
 
-/* -------------------- CONTROLS -------------------- */
+/* KEYBOARD CONTROLS */
 
 window.addEventListener("keydown", e=>{
-    if(e.key === "ArrowRight"){
-        player.velX = 5
-    }
-
-    if(e.key === "ArrowLeft"){
-        player.velX = -5
-    }
-
-    if(e.key === "ArrowUp" || e.code === "Space"){
-        player.velY = -12 - level
-    }
+    if(e.key === "ArrowRight") player.velX = 5
+    if(e.key === "ArrowLeft") player.velX = -5
+    if(e.key === "ArrowUp" || e.code === "Space") player.velY = -12 - level
 })
 
 window.addEventListener("keyup", e=>{
     if(e.key === "ArrowRight" || e.key === "ArrowLeft"){
         player.velX = 0
     }
+})
+
+/* MOBILE TOUCH SUPPORT */
+
+window.addEventListener("touchstart", ()=>{
+    player.velY = -12 - level
 })
 </script>
 
