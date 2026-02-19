@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Advanced Platform Game</title>
+    <style>
+        body { margin:0; overflow:hidden; font-family:Arial; }
+
+        #gameOverScreen{
+            position:fixed;
+            inset:0;
+            background:rgba(0,0,0,0.7);
+            display:none;
+            justify-content:center;
+            align-items:center;
+            flex-direction:column;
+            color:white;
+            font-size:40px;
+            z-index:10;
+        }
+
+        #gameOverScreen button{
+            padding:10px 25px;
+            font-size:20px;
+            margin-top:20px;
+            cursor:pointer;
+        }
+
+        #levelDisplay{
+            position:fixed;
+            top:10px;
+            left:20px;
+            color:white;
+            font-size:25px;
+            z-index:5;
+        }
+    </style>
+</head>
+<body>
+
+<div id="levelDisplay">Level: 1</div>
+
+<div id="gameOverScreen">
+    <div>GAME OVER</div>
+    <button onclick="location.reload()">Reload</button>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+let canvas = document.getElementById('canvas')
+let width = window.innerWidth
+let height = window.innerHeight
+canvas.width = width
+canvas.height = height
+let context = canvas.getContext('2d')
+
+let level = 1
+const maxLevel = 30      // ✅ Increased to 30
+const obstaclesPerLevel = 10
+let gameEnded = false
+
+let backImg = new Image()
+backImg.src = "./images/background.png"
+
+backImg.onload = animate
+
+/* -------------------- PLAYER -------------------- */
+
+class Player{
+    constructor(){
+        this.w = 50
+        this.h = 50
+        this.x = 200
+        this.y = 200
+        this.velX = 0
+        this.velY = 0
+        this.gravity = 0.6
+    }
+
+    draw(){
+        context.shadowColor = "rgba(0,0,0,0.4)"
+        context.shadowBlur = 10
+        context.fillStyle = "#F5F5F5"
+        context.fillRect(this.x,this.y,this.w,this.h)
+        context.shadowBlur = 0
+    }
+
+    update(){
+        this.velY += this.gravity
+        this.x += this.velX
+        this.y += this.velY
+
+        if(this.x <= 0 || this.x + this.w >= width ||
+           this.y <= 0 || this.y + this.h >= height){
+               endGame()
+        }
+
+        this.draw()
+    }
+}
+
+/* -------------------- OBSTACLE -------------------- */
+
+class Obstacle{
+    constructor(x,y,w,h){
+        this.x = x
+        this.y = y
+        this.w = w
+        this.h = h
+    }
+
+    draw(){
+        context.fillStyle = "black"
+        context.fillRect(this.x,this.y,this.w,this.h)
+    }
+
+    update(){
+        this.x -= 3 + (level * 1.5)   // ✅ Faster based on level
+    }
+}
+
+let player = new Player()
+let obstacles = []
+
+function createObstacles(){
+    obstacles = []
+    for(let i=0;i<obstaclesPerLevel;i++){
+        let size = 40 + level*3
+        let x = width + i*250
+        let y = Math.random() * (height-150) + 50
+        obstacles.push(new Obstacle(x,y,size,size))
+    }
+}
+
+createObstacles()
+
+function checkCollision(){
+    obstacles.forEach(ob=>{
+        if(player.x < ob.x + ob.w &&
+           player.x + player.w > ob.x &&
+           player.y < ob.y + ob.h &&
+           player.y + player.h > ob.y){
+               endGame()
+           }
+    })
+}
+
+function endGame(){
+    gameEnded = true
+    document.getElementById("gameOverScreen").style.display="flex"
+}
+
+function nextLevel(){
+    if(level < maxLevel){
+        level++
+        document.getElementById("levelDisplay").innerText = "Level: " + level
+        createObstacles()
+    }else{
+        alert("🎉 YOU COMPLETED ALL 30 LEVELS!")  // ✅ Updated message
+        location.reload()
+    }
+}
+
+/* -------------------- ANIMATION -------------------- */
+
+function animate(){
+    if(gameEnded) return
+
+    requestAnimationFrame(animate)
+    context.clearRect(0,0,width,height)
+
+    context.drawImage(backImg,0,0,width,height)
+
+    context.fillStyle = "rgba(0,0,0,0.25)"
+    context.fillRect(0,0,width,height)
+
+    player.update()
+
+    obstacles.forEach(ob=>{
+        ob.update()
+        ob.draw()
+    })
+
+    checkCollision()
+
+    if(obstacles.length &&
+       obstacles[obstacles.length-1].x < -100){
+           nextLevel()
+    }
+}
+
+/* -------------------- CONTROLS -------------------- */
+
+window.addEventListener("keydown", e=>{
+    if(e.key === "ArrowRight"){
+        player.velX = 5
+    }
+
+    if(e.key === "ArrowLeft"){
+        player.velX = -5
+    }
+
+    if(e.key === "ArrowUp" || e.code === "Space"){
+        player.velY = -12 - level
+    }
+})
+
+window.addEventListener("keyup", e=>{
+    if(e.key === "ArrowRight" || e.key === "ArrowLeft"){
+        player.velX = 0
+    }
+})
+</script>
+
+</body>
+</html>
