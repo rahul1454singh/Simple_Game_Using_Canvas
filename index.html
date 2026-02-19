@@ -31,16 +31,6 @@ canvas{
     padding:20px;
 }
 
-#startScreen h1{
-    margin-bottom:10px;
-}
-
-#startScreen p{
-    max-width:600px;
-    font-size:18px;
-    line-height:1.6;
-}
-
 #startScreen button{
     margin-top:20px;
     padding:12px 30px;
@@ -49,23 +39,24 @@ canvas{
 }
 
 /* GAME OVER */
-#gameOverScreen{
+#gameOverScreen,
+#levelCompleteScreen{
     position:fixed;
     inset:0;
-    background:rgba(0,0,0,0.7);
+    background:rgba(0,0,0,0.8);
     display:none;
     justify-content:center;
     align-items:center;
     flex-direction:column;
     color:white;
-    font-size:6vw;
-    z-index:10;
     text-align:center;
+    z-index:15;
 }
 
-#gameOverScreen button{
+#gameOverScreen button,
+#levelCompleteScreen button{
     padding:10px 25px;
-    font-size:4vw;
+    font-size:18px;
     margin-top:20px;
     cursor:pointer;
 }
@@ -75,7 +66,7 @@ canvas{
     top:10px;
     left:20px;
     color:white;
-    font-size:5vw;
+    font-size:22px;
     z-index:5;
 }
 </style>
@@ -87,10 +78,10 @@ canvas{
 <div id="startScreen">
     <h1>Advanced Platform Game</h1>
     <p>
-        Use Arrow Keys to move left and right on Laptop.<br>
-        Press Space or Arrow Up to jump over obstacles.<br>
-        On Mobile, tap anywhere on screen to jump.<br>
-        Avoid obstacles and survive all 30 levels to win!
+        Use Arrow Keys to move left & right (Laptop).<br>
+        Press Space or Arrow Up to jump.<br>
+        On Mobile tap screen to jump.<br>
+        Avoid obstacles and clear 30 levels to win!
     </p>
     <button onclick="startGame()">Start Now</button>
 </div>
@@ -99,7 +90,12 @@ canvas{
 
 <div id="gameOverScreen">
     <div>GAME OVER</div>
-    <button onclick="location.reload()">Reload</button>
+    <button onclick="restartLevel()">Restart Level</button>
+</div>
+
+<div id="levelCompleteScreen">
+    <div id="levelMessage"></div>
+    <button onclick="goNextLevel()">Next Level</button>
 </div>
 
 <canvas id="canvas"></canvas>
@@ -112,18 +108,14 @@ function resizeCanvas(){
     canvas.width = window.innerWidth
     canvas.height = window.innerHeight
 }
-
 resizeCanvas()
 window.addEventListener("resize", resizeCanvas)
-
-let width = canvas.width
-let height = canvas.height
 
 let level = 1
 const maxLevel = 30
 const obstaclesPerLevel = 10
 let gameEnded = false
-let gameStarted = false   // NEW
+let gameStarted = false
 
 let backImg = new Image()
 backImg.src = "./images/background.png"
@@ -140,11 +132,8 @@ class Player{
     }
 
     draw(){
-        context.shadowColor = "rgba(0,0,0,0.4)"
-        context.shadowBlur = 10
         context.fillStyle = "#F5F5F5"
         context.fillRect(this.x,this.y,this.w,this.h)
-        context.shadowBlur = 0
     }
 
     update(){
@@ -152,11 +141,8 @@ class Player{
         this.x += this.velX
         this.y += this.velY
 
-        width = canvas.width
-        height = canvas.height
-
-        if(this.x <= 0 || this.x + this.w >= width ||
-           this.y <= 0 || this.y + this.h >= height){
+        if(this.x <= 0 || this.x + this.w >= canvas.width ||
+           this.y <= 0 || this.y + this.h >= canvas.height){
                endGame()
         }
 
@@ -182,7 +168,7 @@ class Obstacle{
     }
 }
 
-let player = new Player()
+let player
 let obstacles = []
 
 function createObstacles(){
@@ -202,7 +188,7 @@ function checkCollision(){
            player.y < ob.y + ob.h &&
            player.y + player.h > ob.y){
                endGame()
-           }
+        }
     })
 }
 
@@ -211,13 +197,33 @@ function endGame(){
     document.getElementById("gameOverScreen").style.display="flex"
 }
 
-function nextLevel(){
+function restartLevel(){
+    document.getElementById("gameOverScreen").style.display="none"
+    gameEnded = false
+    player = new Player()
+    createObstacles()
+    animate()
+}
+
+function showLevelComplete(){
+    gameEnded = true
+    document.getElementById("levelMessage").innerText =
+        "🎉 Congratulations! Level " + level + " Completed"
+    document.getElementById("levelCompleteScreen").style.display="flex"
+}
+
+function goNextLevel(){
+    document.getElementById("levelCompleteScreen").style.display="none"
+
     if(level < maxLevel){
         level++
         document.getElementById("levelDisplay").innerText = "Level: " + level
+        gameEnded = false
+        player = new Player()
         createObstacles()
+        animate()
     }else{
-        alert("🎉 YOU COMPLETED ALL 30 LEVELS!")
+        alert("🏆 You completed all 30 levels!")
         location.reload()
     }
 }
@@ -230,9 +236,6 @@ function animate(){
 
     context.drawImage(backImg,0,0,canvas.width,canvas.height)
 
-    context.fillStyle = "rgba(0,0,0,0.25)"
-    context.fillRect(0,0,canvas.width,canvas.height)
-
     player.update()
 
     obstacles.forEach(ob=>{
@@ -244,14 +247,14 @@ function animate(){
 
     if(obstacles.length &&
        obstacles[obstacles.length-1].x < -100){
-           nextLevel()
+           showLevelComplete()
     }
 }
 
-/* START BUTTON FUNCTION */
 function startGame(){
     document.getElementById("startScreen").style.display="none"
     gameStarted = true
+    player = new Player()
     createObstacles()
     animate()
 }
@@ -259,7 +262,7 @@ function startGame(){
 /* CONTROLS */
 
 window.addEventListener("keydown", e=>{
-    if(!gameStarted) return
+    if(!gameStarted || gameEnded) return
     if(e.key === "ArrowRight") player.velX = 5
     if(e.key === "ArrowLeft") player.velX = -5
     if(e.key === "ArrowUp" || e.code === "Space") player.velY = -12 - level
@@ -272,7 +275,7 @@ window.addEventListener("keyup", e=>{
 })
 
 window.addEventListener("touchstart", ()=>{
-    if(!gameStarted) return
+    if(!gameStarted || gameEnded) return
     player.velY = -12 - level
 })
 </script>
