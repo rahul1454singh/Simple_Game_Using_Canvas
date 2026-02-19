@@ -16,6 +16,39 @@ canvas{
     display:block;
 }
 
+/* START SCREEN */
+#startScreen{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.85);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    color:white;
+    text-align:center;
+    z-index:20;
+    padding:20px;
+}
+
+#startScreen h1{
+    margin-bottom:10px;
+}
+
+#startScreen p{
+    max-width:600px;
+    font-size:18px;
+    line-height:1.6;
+}
+
+#startScreen button{
+    margin-top:20px;
+    padding:12px 30px;
+    font-size:18px;
+    cursor:pointer;
+}
+
+/* GAME OVER */
 #gameOverScreen{
     position:fixed;
     inset:0;
@@ -50,6 +83,18 @@ canvas{
 
 <body>
 
+<!-- START SCREEN -->
+<div id="startScreen">
+    <h1>Advanced Platform Game</h1>
+    <p>
+        Use Arrow Keys to move left and right on Laptop.<br>
+        Press Space or Arrow Up to jump over obstacles.<br>
+        On Mobile, tap anywhere on screen to jump.<br>
+        Avoid obstacles and survive all 30 levels to win!
+    </p>
+    <button onclick="startGame()">Start Now</button>
+</div>
+
 <div id="levelDisplay">Level: 1</div>
 
 <div id="gameOverScreen">
@@ -78,10 +123,10 @@ let level = 1
 const maxLevel = 30
 const obstaclesPerLevel = 10
 let gameEnded = false
+let gameStarted = false   // NEW
 
 let backImg = new Image()
 backImg.src = "./images/background.png"
-backImg.onload = animate
 
 class Player{
     constructor(){
@@ -150,8 +195,6 @@ function createObstacles(){
     }
 }
 
-createObstacles()
-
 function checkCollision(){
     obstacles.forEach(ob=>{
         if(player.x < ob.x + ob.w &&
@@ -180,7 +223,7 @@ function nextLevel(){
 }
 
 function animate(){
-    if(gameEnded) return
+    if(gameEnded || !gameStarted) return
 
     requestAnimationFrame(animate)
     context.clearRect(0,0,canvas.width,canvas.height)
@@ -205,9 +248,18 @@ function animate(){
     }
 }
 
-/* KEYBOARD CONTROLS */
+/* START BUTTON FUNCTION */
+function startGame(){
+    document.getElementById("startScreen").style.display="none"
+    gameStarted = true
+    createObstacles()
+    animate()
+}
+
+/* CONTROLS */
 
 window.addEventListener("keydown", e=>{
+    if(!gameStarted) return
     if(e.key === "ArrowRight") player.velX = 5
     if(e.key === "ArrowLeft") player.velX = -5
     if(e.key === "ArrowUp" || e.code === "Space") player.velY = -12 - level
@@ -219,9 +271,8 @@ window.addEventListener("keyup", e=>{
     }
 })
 
-/* MOBILE TOUCH SUPPORT */
-
 window.addEventListener("touchstart", ()=>{
+    if(!gameStarted) return
     player.velY = -12 - level
 })
 </script>
